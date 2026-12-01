@@ -12,6 +12,7 @@ import com.coffeeallocation.model.AvailableSupply;
 import com.coffeeallocation.model.BatchAllocationPreview;
 import com.coffeeallocation.model.BatchItemAllocation;
 import com.coffeeallocation.model.OpenDemandItem;
+import com.coffeeallocation.model.SupplierReviewPriority;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -26,7 +27,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public final class AllocationConfirmationService {
-    private static final String ALGORITHM_VERSION = "price-shared-v1";
+    private static final String ALGORITHM_VERSION = "price-review-shared-v2";
 
     public record ConfirmationResult(
             List<Long> orderIds,
@@ -158,7 +159,8 @@ public final class AllocationConfirmationService {
 
     private record SupplyState(
             long supplyId, long supplierId, String supplierName,
-            BigDecimal remaining, BigDecimal price) {}
+            BigDecimal remaining, BigDecimal price,
+            SupplierReviewPriority reviews) {}
 
     private record PreviewState(
             List<ItemState> items, Map<Long, Map<Long, SupplyState>> supplies) {}
@@ -185,7 +187,7 @@ public final class AllocationConfirmationService {
                         supply.getSupplyId(), supply.getSupplierId(),
                         supply.getSupplierName(),
                         supply.getRemainingQuantity().stripTrailingZeros(),
-                        supply.getUnitPrice().stripTrailingZeros()));
+                        supply.getUnitPrice().stripTrailingZeros(), supply.getReviewPriority()));
             }
             supplies.put(group.getKey(), rows);
         }

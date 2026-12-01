@@ -65,7 +65,7 @@ public final class SharedSupplyAllocator {
                 availableBefore = availableBefore.add(balance);
                 adjusted.add(new AvailableSupply(
                         source.getSupplyId(), source.getSupplierId(), source.getSupplierName(),
-                        balance, source.getUnitPrice()));
+                        balance, source.getUnitPrice(), source.getReviewPriority()));
             }
 
             Map<Long, BigDecimal> plan = AllocationAlgorithm.preview(item.getQuantity(), adjusted);

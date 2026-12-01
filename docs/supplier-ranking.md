@@ -1,9 +1,9 @@
 # Dashboard supplier ranking
 
 Approved on 2026-11-14. This is a supplier-wide summary of binary shop feedback,
-using all eligible review history. Price and weekly capacity remain separate
-criteria for product/week allocation; allocation algorithms and saved run scores
-are unchanged.
+using all eligible review history. Updated allocation policy on 2026-12-01:
+price remains primary; equal-price supplies use the same exact review formula
+with a five-eligible-review threshold. See the allocation policy below.
 
 ## Rates and score
 
@@ -38,6 +38,21 @@ current supplier status and data eligibility. The cutoff label includes the data
 session time zone. These metrics summarize shop reports; they are not independently
 measured delivery timing. The schema does not store a completion timestamp/status
 history, so eligibility uses the current completed status and existing timestamp rules.
+
+## Equal-price allocation policy (2026-12-01)
+
+- Price ascending always comes first. Reviews never promote a more expensive supply.
+- At equal prices, a supplier with >=5 eligible reviewed orders precedes one below 5.
+- If both qualify, compare exact 40/30/30 scores descending, then supplier ID ascending.
+- If neither qualifies, compare supplier ID only, ignoring their provisional scores.
+- Equal scores use ID, not review count. There is no requirement that all suppliers qualify.
+- Reuse first-eligible-review-per-completed-order history, across all products/weeks,
+  with the current database cutoff. This is supplier-wide feedback.
+- Matching, shared preview and confirmation load evidence in their own transaction snapshot.
+  Confirmation compares review count and weighted successes as well as the supply/plan;
+  changed evidence requires a fresh preview, even when the proposed quantities stay equal.
+- The run version is `price-review-shared-v2`; old saved allocations/orders remain unchanged.
+- No schema migration or `supplier_scores` writes. Demo legacy recommendations stay separate.
 
 ## Loading and failures
 

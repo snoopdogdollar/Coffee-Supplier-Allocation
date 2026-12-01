@@ -343,6 +343,7 @@ Each fixture creates schema and synthetic data in a **new, empty, disposable dat
 | `WeeklyMarketIntegrationTest` | `coffee_weekly_chart_test` | `COFFEE_CHART_INTEGRATION=true` |
 | `SupplyCompositionIntegrationTest` | `coffee_composition_test` | `COFFEE_COMPOSITION_INTEGRATION=true` |
 | `CurrentDemoIntegrationTest` | `coffee_current_demo_test` | `COFFEE_CURRENT_DEMO_INTEGRATION=true` |
+| `ReviewPriorityIntegrationTest` | `coffee_priority_test` | `COFFEE_PRIORITY_INTEGRATION=true` |
 
 Example, in a separate test terminal after creating an empty `coffee_ranking_test` database:
 
@@ -390,7 +391,7 @@ For a shortage example, request more than the remaining eligible supply: that pr
 - Weekly supply is a commitment for allocation, not physical warehouse inventory. `remaining_quantity` is already net of committed allocation; do not subtract allocation twice.
 - Eligibility requires an active shop/product/supplier/offering as appropriate, matching product/week, and positive available supply.
 - Demand priority is `request_date`, then `demand_id`, then `demand_item_id`, ascending.
-- Eligible supplier supply is ordered by lowest `unit_price`, then lowest `supplier_id`.
+- Eligible supplier supply is ordered by lowest `unit_price`. At equal prices, suppliers with at least five eligible reviews come first, then their exact review score descending, then `supplier_id` ascending. If both have fewer than five reviews, use ID only. Review count beyond the threshold is not a tie-breaker.
 - Allocation is **all-or-nothing per demand item**. A line may split across several suppliers when together they can cover it fully. An unsuccessful line consumes no supply, allowing later eligible lines to use it.
 - Preview uses a shared, decreasing supply balance across demand lines, without persisting reservations. The greedy policy is deterministic; it is not a claim of globally optimal allocation.
 - Confirmation uses a `SERIALIZABLE` transaction, locks relevant demand/supply rows, recomputes the preview and compares it to the displayed snapshot. Stale data or serialization conflicts require a fresh preview.
@@ -426,7 +427,7 @@ dashboard score = 0.40 × quality rate
 
 Top Suppliers includes at most three active suppliers with at least five valid reviews, ordered by score descending, review count descending and supplier ID ascending. One to four reviews is limited data; no reviews means no invented score.
 
-**The dashboard review score does not replace price-priority allocation.** The baseline contains `supplier_scores`, but current allocation confirmation does not populate it with the dashboard ranking formula. See [supplier-ranking.md](docs/supplier-ranking.md).
+**Price remains the first allocation priority. Since 2026-12-01, equal-price allocation uses eligible review history with a five-review threshold and the same 40/30/30 formula. Dashboard Top ranking still uses review count as an additional tie-breaker; allocation does not.** The baseline contains `supplier_scores`, but current allocation confirmation does not populate it with the dashboard ranking formula. See [supplier-ranking.md](docs/supplier-ranking.md).
 
 ## Architecture and source layout
 
@@ -564,7 +565,7 @@ shifted IDs, ISO rollover, repeat-seed refusal and supply reconciliation; see
 - There is no separate REST API, browser/mobile frontend, payment processing, delivery routing, distance optimization or physical inventory ledger.
 - JavaFX, Swing and the console expose different subsets of functionality. JavaFX is the broadest role-based interface; the console supports selecting the delivery ISO year/week through menu 13.
 - Catalog deactivation and offering-stop actions retain historical data. A general cancellation/refund workflow is not added merely because a CANCELLED state exists.
-- Allocation follows price/demand priority; dashboard reputation ranking is a separate report. Full persisted scoring snapshots/configuration are not claimed by the presence of the `supplier_scores` table.
+- Allocation follows demand priority and price-first supplier priority, with review evidence breaking equal-price ties; dashboard Top ranking remains a separate report. Full persisted scoring snapshots/configuration are not claimed by the presence of the `supplier_scores` table.
 - There is no always-running maintenance server or server-push synchronization. The Admin Supply by Coffee Type widget polls every five seconds while its dashboard is visible; other views use entry/manual refresh except their separately documented timers.
 - Existing feature documents include historical verification reports and earlier implementation notes. Check their dates and the current source; those results do not mean the current README work reran every live database/UI scenario.
 

@@ -2,17 +2,18 @@ package com.coffeeallocation.service;
 
 import com.coffeeallocation.model.SupplierHistory;
 import com.coffeeallocation.model.SupplierPerformance;
+import com.coffeeallocation.model.SupplierReviewPriority;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-/** Dashboard policy only. Product/week allocation keeps its existing scoring. */
+/** Review score formula shared by dashboard ranking and equal-price allocation priority. */
 public final class SupplierRankingService {
-    public static final int MINIMUM_REVIEWS = 5;
+    public static final int MINIMUM_REVIEWS = SupplierReviewPriority.MINIMUM_REVIEWS;
     public static final int TOP_LIMIT = 3;
-    public static final int QUALITY_WEIGHT = 40;
-    public static final int QUANTITY_WEIGHT = 30;
-    public static final int ON_TIME_WEIGHT = 30;
+    public static final int QUALITY_WEIGHT = SupplierReviewPriority.QUALITY_WEIGHT;
+    public static final int QUANTITY_WEIGHT = SupplierReviewPriority.QUANTITY_WEIGHT;
+    public static final int ON_TIME_WEIGHT = SupplierReviewPriority.ON_TIME_WEIGHT;
 
     public SupplierPerformance.Rankings rank(List<SupplierHistory.Summary> summaries) {
         var suppliers = summaries.stream().sorted(SupplierRankingService::compare)
@@ -35,10 +36,12 @@ public final class SupplierRankingService {
                 .divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP);
     }
 
+    public static SupplierReviewPriority allocationPriority(SupplierHistory.Summary summary) {
+        return SupplierReviewPriority.fromSummary(summary);
+    }
+
     private static BigDecimal weightedSuccesses(SupplierHistory.Summary summary) {
-        return BigDecimal.valueOf(summary.qualityOkCount()).multiply(BigDecimal.valueOf(QUALITY_WEIGHT))
-                .add(BigDecimal.valueOf(summary.quantityOkCount()).multiply(BigDecimal.valueOf(QUANTITY_WEIGHT)))
-                .add(BigDecimal.valueOf(summary.onTimeOkCount()).multiply(BigDecimal.valueOf(ON_TIME_WEIGHT)));
+        return SupplierReviewPriority.fromSummary(summary).weightedSuccesses();
     }
 
     private static int compare(SupplierHistory.Summary left, SupplierHistory.Summary right) {

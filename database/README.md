@@ -125,7 +125,9 @@ product/week. Service có trách nhiệm giữ các bất biến đó.
 2. Khóa demand headers/items rồi supply theo thứ tự ổn định.
 3. Kiểm tra lại tuần, eligibility, nguồn cung và toàn bộ snapshot đã hiển thị.
 4. Tính batch dùng chung supply: all-or-nothing từng line, demand cũ trước,
-   supplier rẻ trước, tie-break theo ID; preview cũ bị từ chối.
+   supplier rẻ trước; cùng giá ưu tiên >=5 eligible reviews, rồi điểm 40/30/30
+   giảm dần, cuối cùng ID tăng dần. Hai bên chưa đủ 5 reviews dùng ID. Preview
+   cũ (kể cả review evidence thay đổi) bị từ chối.
 5. Ghi runs/allocations, trừ remaining bằng guarded update, tạo orders/items và
    cập nhật demand cùng commit; lỗi rollback toàn bộ phần confirmation.
 

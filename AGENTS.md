@@ -120,7 +120,9 @@ identity PK, FK/composite FK, unique/check constraints, indexes và generated to
   `allocated_price` là đơn giá snapshot, không phải tổng tiền.
 - `remaining_quantity` đã trừ committed allocations; tạo order không trừ lần hai.
 - Demand priority: `request_date`, `demand_id`, `demand_item_id` tăng dần.
-- Supplier priority: `unit_price`, rồi `supplier_id` tăng dần; kiểm tra active
+- Supplier priority: giá tăng dần; cùng giá ưu tiên supplier có >=5 eligible reviews,
+  rồi điểm 40/30/30 chính xác giảm dần; cuối cùng supplier ID tăng dần. Hai bên
+  chưa đủ 5 reviews dùng ID; review count không là tie-breaker ngoài ngưỡng. Kiểm tra active
   shop/product/supplier/offering, cùng sản phẩm/tuần và còn nguồn cung.
 - **All-or-nothing từng demand item**: có thể chia nhiều supplier để đủ một dòng.
   Dòng thiếu không tiêu thụ gì, các dòng khác vẫn có thể được cấp. Greedy này
@@ -165,7 +167,8 @@ identity PK, FK/composite FK, unique/check constraints, indexes và generated to
 - Dashboard score = 40% quality rate + 30% quantity rate + 30% on-time rate.
   Top tối đa 3 active suppliers với ít nhất 5 eligible reviews; tie-break score
   giảm, review count giảm, supplier ID tăng. No reviews không tự gán score 0.
-- **Allocation vẫn ưu tiên giá**. Confirmation không ghi dashboard score vào
+- **Allocation ưu tiên giá, cùng giá dùng review theo quy tắc trên** (2026-12-01).
+  Confirmation so sánh cả review evidence để chặn preview cũ và không ghi dashboard score vào
   `supplier_scores`. Không tự đổi thuật toán, chuẩn hóa hoặc invent scores chỉ để
   điền bảng. Xem [ranking policy](docs/supplier-ranking.md).
 - DDL dùng `TIMESTAMP` không timezone. Kiểm tra writer convention và JDBC session

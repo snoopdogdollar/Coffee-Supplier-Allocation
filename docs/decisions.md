@@ -1,5 +1,15 @@
 # Project decisions
 
+## 2026-12-01 — Price-first allocation with review tie-breaks
+
+- User approved price ascending, then >=5 eligible reviews before limited/unreviewed suppliers.
+- Qualified equal-price suppliers use exact 40/30/30 score descending, then supplier ID ascending.
+- Below-threshold pairs use ID only; no review-count tie-break or all-suppliers threshold.
+- Share eligible history and score formula with Dashboard, but preserve its separate Top ordering.
+- Matching, preview and confirmation use transaction-local evidence. Changed review evidence invalidates old previews.
+- Version: price-review-shared-v2. Preserve all-or-nothing, demand priority, locks, history and 13-table schema.
+- Supersedes earlier statements that allocation ignores review scores.
+
 ## 2026-11-26 — Reconcile development, database and launch documentation
 
 - Update AGENTS.md and the database README to the existing implementation: Java 26,

@@ -1,6 +1,9 @@
 package com.coffeeallocation.dao;
 
 import com.coffeeallocation.model.AvailableSupply;
+import com.coffeeallocation.model.SupplierReviewPriority;
+import java.util.Map;
+import java.util.HashMap;
 import java.sql.Connection;
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
@@ -12,6 +15,20 @@ import java.util.List;
 public class WeeklySupplyDao {
 
     private final Connection connection;
+    private Map<Long, SupplierReviewPriority> reviewPriorities;
+
+    // This DAO belongs to one service transaction. Reuse one review snapshot across products.
+    private Map<Long, SupplierReviewPriority> reviewPriorities() throws SQLException {
+        if (reviewPriorities == null) {
+            var history = new SupplierHistoryDao(connection);
+            Map<Long, SupplierReviewPriority> priorities = new HashMap<>();
+            for (var summary : history.findSummaries(history.currentCutoff().timestamp())) {
+                priorities.put(summary.supplierId(), SupplierReviewPriority.fromSummary(summary));
+            }
+            reviewPriorities = Map.copyOf(priorities);
+        }
+        return reviewPriorities;
+    }
 
     public WeeklySupplyDao(Connection connection) {
         this.connection = connection;
@@ -43,6 +60,7 @@ public class WeeklySupplyDao {
                 ORDER BY s.name, sw.supply_id
                 """;
 
+        var priorities = reviewPriorities();
         List<AvailableSupply> supplies = new ArrayList<>();
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -57,7 +75,8 @@ public class WeeklySupplyDao {
                         resultSet.getLong("supplier_id"),
                         resultSet.getString("supplier_name"),
                         resultSet.getBigDecimal("remaining_quantity"),
-                        resultSet.getBigDecimal("unit_price")
+                        resultSet.getBigDecimal("unit_price"),
+                        priorities.getOrDefault(resultSet.getLong("supplier_id"), SupplierReviewPriority.unrated())
                     ));
                 }
             }
